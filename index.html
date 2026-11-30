@@ -62,6 +62,9 @@ select{font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(-
 .gq{min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--sub);font:inherit;font-size:13px;cursor:pointer;padding:0}
 .gq.fill{background:var(--aiBg);color:var(--ai);font-weight:700}
 .gq.cur{outline:2px solid var(--ai)}
+.fig{display:block;width:100%;height:auto;margin-top:14px;border-radius:8px;background:#fff;padding:6px}
+.next.alt{background:var(--card);color:var(--ai);border:2px solid var(--ai);margin-top:10px}
+label.btn{display:inline-flex;align-items:center}
 .rv{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
 .rv .q{font-size:16px}
 @media(max-width:420px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.gq{min-height:40px}}
@@ -126,6 +129,9 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 <details>
 <summary>問題を追加する</summary>
 <p class="note">1行に1問、<code>問題文 | 〇または× | 解説 | 分野</code> の形式で貼り付けてください（解説・分野は省略可）。追加した問題はこのブラウザ内にのみ保存されます。</p>
+<p class="note"><b>公式練習問題の取り込み：</b>専用のJSONファイルを選ぶと、このブラウザにだけ保存されます（公開サイトには載りません）。</p>
+<div class="row"><label class="btn" for="offFile">ファイルを選ぶ</label><input type="file" id="offFile" accept=".json,application/json" hidden><button class="btn" id="offClear">公式問題を削除</button><span class="note" id="offMsg"></span></div>
+<p class="note" style="margin-top:18px"><b>〇×問題の追加：</b></p>
 <textarea id="imp" placeholder="相続の放棄は家庭裁判所への申述で行う。 | 〇 | 民法938条 | 民法（相続）"></textarea>
 <div class="row" style="margin-top:10px"><button class="btn" id="addQ">追加する</button><button class="btn" id="clearQ">追加分をすべて削除</button><span class="note" id="impMsg"></span></div>
 </details>
@@ -269,10 +275,18 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let st={res:{},custom:[]};
 try{const v=JSON.parse(localStorage.getItem(K));if(v)st={res:v.res||{},custom:v.custom||[]}}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
-const all=()=>Q0.map((q,i)=>({id:'b'+i,cat:q[0],q:q[1],a:q[2],e:q[3]})).concat(M0.map((q,i)=>({id:'m'+i,cat:q[0],q:q[1],ch:q[2],a:q[3],e:q[4]})),st.custom.map((q,i)=>({id:'c'+q.k,cat:q.cat,q:q.q,a:q.a,e:q.e})));
+const OK='szq1off';let off=[];
+try{const v=JSON.parse(localStorage.getItem(OK));if(Array.isArray(v))off=v}catch(e){}
+const okImg=u=>typeof u==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(u)?u:'';
+const offQ=()=>off.flatMap(st=>st.items.map(x=>({id:'o'+st.set+'-'+x.no,cat:st.set,no:x.no,sec:x.sec,q:x.q,a:x.a,ch:x.ch,lb:x.lb,e:x.e,img:okImg(x.img),fixed:true})));
+const all=()=>Q0.map((q,i)=>({id:'b'+i,cat:q[0],q:q[1],a:q[2],e:q[3]})).concat(M0.map((q,i)=>({id:'m'+i,cat:q[0],q:q[1],ch:q[2],a:q[3],e:q[4]})),st.custom.map((q,i)=>({id:'c'+q.k,cat:q.cat,q:q.q,a:q.a,e:q.e})),offQ());
 let cat='すべて',shuf=true,deck=[],pos=0,right=0,answered=false,perm=[],view='practice';
 const mix=n=>{const p=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p};
-const chHTML=(q,pm,attr,sel)=>`<div class="chs">${pm.map((oi,pi)=>`<button class="chb${sel===oi?' sel':''}" ${attr}="${oi}"><span>${pi+1}</span>${esc(q.ch[oi])}</button>`).join('')}</div>`;
+const chHTML=(q,pm,attr,sel)=>`<div class="chs">${pm.map((oi,pi)=>`<button class="chb${sel===oi?' sel':''}" ${attr}="${oi}"><span>${esc(q.lb?q.lb[oi]:pi+1)}</span>${esc(q.ch[oi])}</button>`).join('')}</div>`;
+const ord=q=>q.ch?(q.fixed?[...q.ch.keys()]:mix(q.ch.length)):[];
+const lbl=(q,pm,a)=>q.lb?q.lb[a]:pm.indexOf(a)+1;
+const figHTML=q=>q.img?`<img class="fig" src="${q.img}" alt="親族関係図">`:'';
+const tag=q=>q.no?`${esc(q.cat)}　問${q.no}`:esc(q.cat);
 const oxHTML=(attr,sel)=>`<div class="oxs"><button class="ox o${sel===1?' sel':''}" ${attr}="1" aria-label="正しい">〇</button><button class="ox x${sel===0?' sel':''}" ${attr}="0" aria-label="誤り">×</button></div>`;
 const cats=()=>['すべて',...new Set(all().map(q=>q.cat))];
 function chips(){$('chips').innerHTML=cats().map(c=>`<button class="chip" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
@@ -292,8 +306,8 @@ function render(){
     const p=Math.round(right/deck.length*100);
     $('stage').innerHTML=`<div class="card done"><div class="big">${p}%</div><p>${deck.length}問中 ${right}問正解</p><button class="next show" id="again">もう一度解く</button></div>`;
     $('again').onclick=build;stats();return}
-  const q=deck[pos];answered=false;perm=q.ch?mix(q.ch.length):[];
-  $('stage').innerHTML=`<div class="card"><span class="cat">${esc(q.cat)}</span><div class="stamp" id="stamp"></div><p class="q">${esc(q.q)}</p><div class="exp" id="exp"></div></div>
+  const q=deck[pos];answered=false;perm=ord(q);
+  $('stage').innerHTML=`<div class="card"><span class="cat">${tag(q)}</span><div class="stamp" id="stamp"></div><p class="q">${esc(q.q)}</p>${figHTML(q)}<div class="exp" id="exp"></div></div>
   ${q.ch?chHTML(q,perm,'data-a'):oxHTML('data-a')}
   <button class="next" id="next">次の問題へ</button>`;
 }
@@ -303,7 +317,7 @@ function answer(a){
   const r=st.res[q.id]||{n:0,c:0};r.n++;if(ok)r.c++;r.last=ok;st.res[q.id]=r;save();
   const s=$('stamp');s.textContent=ok?'〇':'×';s.className='stamp on '+(ok?'ok':'ng');
   const e=$('exp');e.className='exp show '+(ok?'ok':'ng');
-  const ans=q.ch?`${perm.indexOf(q.a)+1}（${q.ch[q.a]}）`:(q.a?'〇（正しい）':'×（誤り）');
+  const ans=q.ch?`${lbl(q,perm,q.a)}（${q.ch[q.a]}）`:(q.a?'〇（正しい）':'×（誤り）');
   e.innerHTML=`<b>${ok?'正解':'不正解'}　答え：${esc(ans)}</b>${esc(q.e||'')}`;
   document.querySelectorAll('.ox,.chb').forEach(b=>{b.disabled=true;if(q.ch){const i=+b.dataset.a;if(i===q.a)b.classList.add('right');else if(i===a)b.classList.add('wrong')}});
   $('next').classList.add('show');$('next').focus({preventScroll:true});
@@ -324,7 +338,7 @@ document.addEventListener('click',ev=>{
   else if(t.dataset.mj!==undefined&&mk){mk.i=+t.dataset.mj;mSave();mRender();const mb=$('mock');if(mb.scrollIntoView)mb.scrollIntoView({block:'start'})}
   else if(t.id==='mprev'&&mk.i>0){mk.i--;mSave();mRender()}
   else if(t.id==='mnext'&&mk.i<mk.qs.length-1){mk.i++;mSave();mRender()}
-  else if(t.id==='mstart'){mStart()}
+  else if(t.id==='mstart'){mStart(t.dataset.set)}
   else if(t.id==='mgrade'){if(!mArm){mArm=true;t.textContent='もう一度押すと採点します';setTimeout(()=>{mArm=false;const b=$('mgrade');if(b)b.textContent='採点する'},3000)}else{mArm=false;mGrade()}}
   else if(t.id==='mquit'){mk=null;mSave();mRender()}
 });
@@ -345,10 +359,11 @@ const MK='szq1mock',LIMIT=60*60*1000;
 let mk=null,mArm=false,mTick=null,mHist=[];
 try{const v=JSON.parse(localStorage.getItem(MK));if(v){mHist=v.hist||[];if(v.cur){const m=new Map(all().map(q=>[q.id,q]));const qs=v.cur.ids.map(([id,s])=>({q:m.get(id),s}));if(qs.every(x=>x.q))mk={...v.cur,qs}}}}catch(e){}
 function mSave(){try{localStorage.setItem(MK,JSON.stringify({hist:mHist,cur:mk&&!mk.done?{ids:mk.qs.map(x=>[x.q.id,x.s]),ans:mk.ans,perms:mk.perms,i:mk.i,end:mk.end}:null}))}catch(e){}}
-function mStart(){
-  const pool=all(),qs=[];
-  SEC.forEach((s,si)=>{let c=pool.filter(s.f);if(!s.keep)c=mix(c.length).map(i=>c[i]);else{const pk=mix(c.length).slice(0,s.k).sort((a,b)=>a-b);c=pk.map(i=>c[i])}c.slice(0,s.k).forEach(q=>qs.push({q,s:si}))});
-  mk={qs,ans:qs.map(()=>null),perms:qs.map(x=>x.q.ch?mix(x.q.ch.length):[]),i:0,end:Date.now()+LIMIT,done:false};
+function mStart(setName){
+  const pool=all();let qs=[];
+  if(setName){qs=pool.filter(q=>q.fixed&&q.cat===setName).sort((a,b)=>a.no-b.no).map(q=>({q,s:q.sec}))}else
+  SEC.forEach((s,si)=>{let c=pool.filter(q=>!q.fixed&&s.f(q));if(!s.keep)c=mix(c.length).map(i=>c[i]);else{const pk=mix(c.length).slice(0,s.k).sort((a,b)=>a-b);c=pk.map(i=>c[i])}c.slice(0,s.k).forEach(q=>qs.push({q,s:si}))});
+  mk={qs,ans:qs.map(()=>null),perms:qs.map(x=>ord(x.q)),title:setName||'ランダム模試',i:0,end:Date.now()+LIMIT,done:false};
   mSave();mRender();
 }
 const mm=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
@@ -360,14 +375,14 @@ function mRender(){
     box.innerHTML=`<div class="card"><p class="q" style="font-weight:700">本番と同じ構成の模試</p>
     <p>全60問・60分・100点満点。合格基準は70点です。採点するまで正誤は表示されません。問題は毎回ランダムに組み合わせます。</p>
     <table><thead><tr><th>大問</th><th>内容</th><th class="n">配点</th></tr></thead><tbody>${SEC.map(s=>`<tr><td>${s.n}</td><td>${s.t}</td><td class="n">${s.k}問×${s.p}点</td></tr>`).join('')}</tbody></table>
-    <button class="next show" id="mstart">模試を始める</button></div>
+    <button class="next show" id="mstart">ランダム模試を始める</button>${off.map(st=>`<button class="next show alt" id="mstart" data-set="${esc(st.set)}">${esc(st.set)}を受ける（本番と同じ順番）</button>`).join('')}</div>
     ${last.length?`<h2>これまでの模試</h2><table><thead><tr><th>日時</th><th class="n">得点</th><th class="n">判定</th></tr></thead><tbody>${last.map(h=>`<tr><td>${esc(h.d)}</td><td class="n">${h.sc}点</td><td class="n">${h.sc>=70?'合格':'不合格'}</td></tr>`).join('')}</tbody></table>`:''}`;
     return}
   if(mk.done){mResult();return}
   if(!mTick)mTick=setInterval(tick,1000);
   const it=mk.qs[mk.i],q=it.q,s=SEC[it.s],sel=mk.ans[mk.i],done=mk.ans.filter(a=>a!==null).length;
   box.innerHTML=`<div class="mhead"><span id="mtimer"></span><span>${done} / ${mk.qs.length}問 解答</span></div>
-  <div class="card"><span class="cat">${s.n}　${esc(s.t)}　各${s.p}点</span><p class="q"><b>問${mk.i+1}</b>　${esc(q.q)}</p></div>
+  <div class="card"><span class="cat">${s.n}　${esc(s.t)}　各${s.p}点</span><p class="q"><b>問${mk.i+1}</b>　${esc(q.q)}</p>${figHTML(q)}</div>
   ${q.ch?chHTML(q,mk.perms[mk.i],'data-ma',sel):oxHTML('data-ma',sel)}
   <div class="mnav"><button class="btn" id="mprev" ${mk.i?'':'disabled'}>前の問題</button><button class="btn" id="mnext" ${mk.i<mk.qs.length-1?'':'disabled'}>次の問題</button></div>
   <div class="grid">${mk.qs.map((x,i)=>`<button class="gq${mk.ans[i]!==null?' fill':''}${i===mk.i?' cur':''}" data-mj="${i}" aria-label="問${i+1}">${i+1}</button>`).join('')}</div>
@@ -387,11 +402,11 @@ function mResult(){
   const rows=SEC.map((s,si)=>{const xs=mk.qs.map((x,i)=>[x,i]).filter(([x])=>x.s===si);const g=xs.reduce((t,[x,i])=>t+(mk.ans[i]===x.q.a?s.p:0),0),mx=s.k*s.p;
     return `<tr><td>${s.n}<br><span class="note">${esc(s.t)}</span></td><td class="n">${g} / ${mx}点</td><td><div class="mini"><i style="width:${mx?g/mx*100:0}%"></i></div></td></tr>`}).join('');
   const wrong=mk.qs.map((x,i)=>[x,i]).filter(([x,i])=>mk.ans[i]!==x.q.a);
-  const lab=(x,i,a)=>a===null?'未解答':x.q.ch?`${mk.perms[i].indexOf(a)+1}（${x.q.ch[a]}）`:(a?'〇':'×');
+  const lab=(x,i,a)=>a===null?'未解答':x.q.ch?`${lbl(x.q,mk.perms[i],a)}（${x.q.ch[a]}）`:(a?'〇':'×');
   $('mock').innerHTML=`<div class="card done"><div class="big" style="color:${ok?'var(--ai)':'var(--shu)'}">${sc}点</div><p><b>${ok?'合格ライン到達':'合格ラインまであと'+(70-sc)+'点'}</b>（合格基準70点）</p></div>
   <h2>大問別の得点</h2><table><thead><tr><th>大問</th><th class="n">得点</th><th style="width:30%"></th></tr></thead><tbody>${rows}</tbody></table>
   <h2>間違えた問題（${wrong.length}問）</h2>
-  ${wrong.map(([x,i])=>`<div class="rv"><p class="q"><b>問${i+1}</b>　${esc(x.q.q)}</p><p class="note">あなたの解答：${esc(lab(x,i,mk.ans[i]))}</p><div class="exp show ng"><b>正解：${esc(lab(x,i,x.q.a))}</b>${esc(x.q.e||'')}</div></div>`).join('')||'<p>全問正解です。</p>'}
+  ${wrong.map(([x,i])=>`<div class="rv"><p class="q"><b>問${i+1}</b>　${esc(x.q.q)}</p>${figHTML(x.q)}<p class="note">あなたの解答：${esc(lab(x,i,mk.ans[i]))}</p><div class="exp show ng"><b>正解：${esc(lab(x,i,x.q.a))}</b>${esc(x.q.e||'')}</div></div>`).join('')||'<p>全問正解です。</p>'}
   <button class="next show" id="mquit">模試のトップに戻る</button>`;
 }
 document.addEventListener('keydown',ev=>{
@@ -416,8 +431,16 @@ $('addQ').onclick=()=>{
   save();$('impMsg').textContent=`${n}問追加しました`+(bad?`（${bad}行は形式不正のためスキップ）`:'');
   if(n){$('imp').value='';chips();stats();build()}
 };
+function offStatus(){$('offMsg').textContent=off.length?`取り込み済み：${off.map(x=>x.set+'（'+x.items.length+'問）').join('、')}`:'未取り込み'}
+$('offFile').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);
+  if(d.format!=='souzoku-quiz-official'||!Array.isArray(d.sets))throw 0;
+  const ok=d.sets.filter(x=>typeof x.set==='string'&&Array.isArray(x.items)&&x.items.every(i=>typeof i.q==='string'&&Number.isInteger(i.a)&&Number.isInteger(i.no)&&Number.isInteger(i.sec)&&i.sec>=0&&i.sec<SEC.length&&(!i.ch||(Array.isArray(i.ch)&&i.a<i.ch.length))));
+  if(!ok.length)throw 0;off=off.filter(o=>!ok.some(n=>n.set===o.set)).concat(ok);
+  try{localStorage.setItem(OK,JSON.stringify(off))}catch(e){$('offMsg').textContent='保存できませんでした（ブラウザの容量不足の可能性があります）';return}
+  offStatus();chips();stats();build()}catch(e){$('offMsg').textContent='ファイルの形式が正しくありません'}ev.target.value=''};r.readAsText(f)};
+$('offClear').onclick=()=>{off=[];try{localStorage.removeItem(OK)}catch(e){}offStatus();if(!cats().includes(cat))cat='すべて';chips();stats();build()};
 $('clearQ').onclick=()=>{st.custom=[];save();$('impMsg').textContent='追加分を削除しました';if(!cats().includes(cat))cat='すべて';chips();stats();build()};
-chips();stats();build();
+offStatus();chips();stats();build();
 }
 </script>
 </body>
