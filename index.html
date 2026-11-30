@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>相続診断士 一問一答</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 落ち着いた学習ツール。開いた瞬間に1問目が出ている。
+IDEA: 朱肉と印鑑の暗記カード。正解は藍の〇、不正解は朱の×が判のように押される。
+PICTURE: 画面中央の大きな問題カードそのもの。
+COLOUR and TYPE: 和紙の白地、藍 #1f3a5f、朱 #c8452c、Zen Kaku Gothic New。
+LAYOUT: 上部に分野フィルタ、中央にカード、下に〇×ボタン、その下に成績と問題追加。
+*/
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ec,#14181f);--card:light-dark(#fffdf8,#1d232d);--ink:light-dark(#1b2230,#e8e6e0);--sub:light-dark(#5d6573,#a3a9b3);--line:light-dark(#e2dccf,#2e3644);--ai:light-dark(#1f3a5f,#8fb4e3);--shu:light-dark(#c8452c,#ff8a72);--aiBg:light-dark(#e6edf6,#1e2c40);--shuBg:light-dark(#fbe9e4,#3a2321)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:20px max(4vw,14px) 48px}
+h1{font-size:clamp(22px,4vw,30px);line-height:1.15;margin:0 0 4px;font-weight:900;color:var(--ai)}
+.lead{color:var(--sub);font-size:13px;margin:0 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ai);color:var(--bg);border-color:var(--ai)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+select,button,textarea{font:inherit}
+select{font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;font-size:14px}
+.btn:focus-visible,.chip:focus-visible,.ox:focus-visible,select:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:8px}
+.bar i{display:block;height:100%;background:var(--ai);transition:width .3s}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-bottom:10px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,34px);min-height:260px;box-shadow:0 1px 0 var(--line),0 12px 30px -18px rgba(0,0,0,.35);overflow:hidden}
+.cat{display:inline-block;font-size:12px;color:var(--ai);background:var(--aiBg);padding:3px 10px;border-radius:999px;margin-bottom:12px}
+.q{font-size:clamp(17px,2.6vw,20px);font-weight:500;line-height:1.75;margin:0}
+.stamp{position:absolute;right:18px;top:14px;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:52px;font-weight:900;border:5px solid currentColor;opacity:0;transform:scale(1.6) rotate(-14deg)}
+.stamp.on{opacity:.85;transform:scale(1) rotate(-14deg);transition:all .22s cubic-bezier(.3,1.6,.6,1)}
+.stamp.ok{color:var(--ai)}.stamp.ng{color:var(--shu)}
+.exp{margin-top:18px;padding:14px 16px;border-radius:12px;font-size:15px;display:none}
+.exp.show{display:block}.exp.ok{background:var(--aiBg)}.exp.ng{background:var(--shuBg)}
+.exp b{display:block;margin-bottom:4px}
+.oxs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.ox{min-height:72px;border-radius:16px;border:2px solid;font-size:34px;font-weight:900;cursor:pointer;background:var(--card)}
+.ox.o{color:var(--ai);border-color:var(--ai)}.ox.x{color:var(--shu);border-color:var(--shu)}
+.ox:disabled{opacity:.35;cursor:default}
+.next{width:100%;margin-top:12px;min-height:56px;border-radius:14px;border:0;background:var(--ai);color:var(--bg);font-size:17px;font-weight:700;cursor:pointer;display:none}
+.next.show{display:block}
+.done{text-align:center;padding:30px 0}
+.done .big{font-size:clamp(40px,8vw,60px);font-weight:900;color:var(--ai);line-height:1.1}
+h2{font-size:18px;margin:36px 0 10px;color:var(--ai)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mini{height:6px;background:var(--line);border-radius:3px;overflow:hidden;width:100%;min-width:60px}
+.mini i{display:block;height:100%;background:var(--ai)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+textarea{width:100%;min-height:150px;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.note{font-size:13px;color:var(--sub)}
+code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.stamp.on,.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>相続診断士 一問一答</h1>
+<p class="lead">〇×形式のオリジナル問題（2026年11月時点の法令に基づき作成）。正誤は公式テキスト・法令で最終確認してください。</p>
+
+<div class="chips" id="chips"></div>
+<div class="row">
+<select id="mode" aria-label="出題範囲">
+<option value="all">全問</option>
+<option value="new">未回答のみ</option>
+<option value="weak">苦手（直近不正解）のみ</option>
+</select>
+<button class="btn" id="shuffle" aria-pressed="true">シャッフル：オン</button>
+<button class="btn" id="restart">最初から</button>
+</div>
+
+<div class="bar"><i id="prog" style="width:0"></i></div>
+<div class="meta"><span id="count"></span><span id="score"></span></div>
+<div id="stage"></div>
+
+<h2>分野別の成績</h2>
+<table><thead><tr><th>分野</th><th class="n">正答率</th><th style="width:30%"></th></tr></thead><tbody id="stats"></tbody></table>
+<div class="row" style="margin-top:12px"><button class="btn" id="resetStats">成績をリセット</button></div>
+
+<details>
+<summary>問題を追加する</summary>
+<p class="note">1行に1問、<code>問題文 | 〇または× | 解説 | 分野</code> の形式で貼り付けてください（解説・分野は省略可）。追加した問題はこのブラウザ内にのみ保存されます。</p>
+<textarea id="imp" placeholder="相続の放棄は家庭裁判所への申述で行う。 | 〇 | 民法938条 | 民法（相続）"></textarea>
+<div class="row" style="margin-top:10px"><button class="btn" id="addQ">追加する</button><button class="btn" id="clearQ">追加分をすべて削除</button><span class="note" id="impMsg"></span></div>
+</details>
+</div>
+
+<script>
+{
+const Q0=[
+["コンプライアンス","相続診断士が無償で行うのであれば、特定の相談者の相続税額を具体的に計算して示しても税理士法に抵触しない。",0,"税理士業務（個別具体的な税務相談・税額計算等）は、有償・無償を問わず税理士でなければ行えません。"],
+["コンプライアンス","税法の一般的な仕組みを解説することは、税理士資格がなくても可能である。",1,"一般論としての税制解説は税理士業務に当たりません。"],
+["コンプライアンス","紛争性のある具体的な遺産分割について、報酬を得る目的で相手方と交渉することは弁護士法に抵触する。",1,"弁護士法72条（非弁行為の禁止）に抵触します。"],
+["コンプライアンス","相続登記の申請手続を業として代理することは、無償であれば司法書士でなくても問題ない。",0,"登記申請の代理を業として行うことは、有償・無償を問わず司法書士法に抵触するおそれがあります。"],
+["コンプライアンス","推定相続人は、公正証書遺言の証人になることができない。",1,"未成年者、推定相続人・受遺者およびその配偶者・直系血族などは証人になれません。"],
+["コンプライアンス","未成年者は遺言執行者になることができない。",1,"未成年者と破産者は遺言執行者になれません。それ以外であれば相続診断士も就任可能です。"],
+["民法（相続）","相続は、被相続人の死亡によって、被相続人の住所において開始する。",1,"民法882条・883条。"],
+["民法（相続）","内縁の配偶者は、法定相続人となる。",0,"法定相続人となる配偶者は、法律上の婚姻関係にある者に限られます。"],
+["民法（相続）","被相続人に子がいない場合、第2順位の相続人は兄弟姉妹である。",0,"第2順位は直系尊属、第3順位が兄弟姉妹です。"],
+["民法（相続）","配偶者と子が相続人の場合、配偶者の法定相続分は2分の1である。",1,"子の相続分は残り2分の1を人数で等分します。"],
+["民法（相続）","配偶者と直系尊属が相続人の場合、配偶者の法定相続分は4分の3である。",0,"配偶者2/3、直系尊属1/3です。4分の3は兄弟姉妹との組み合わせです。"],
+["民法（相続）","配偶者と兄弟姉妹が相続人の場合、配偶者の法定相続分は4分の3である。",1,"兄弟姉妹は残り1/4を等分します。"],
+["民法（相続）","父母の一方のみを同じくする兄弟姉妹の相続分は、父母の双方を同じくする兄弟姉妹の2分の1である。",1,"半血兄弟姉妹は全血兄弟姉妹の1/2です。"],
+["民法（相続）","嫡出でない子の相続分は、嫡出子の相続分の2分の1である。",0,"2013年の民法改正により、嫡出子と同等になりました。"],
+["民法（相続）","相続放棄をした者の子は、放棄者に代わって代襲相続人となる。",0,"相続放棄は代襲原因になりません。代襲原因は死亡・相続欠格・廃除です。"],
+["民法（相続）","相続欠格や推定相続人の廃除は、代襲相続の原因となる。",1,"欠格者・被廃除者の子は代襲相続できます。"],
+["民法（相続）","兄弟姉妹が相続人となる場合の代襲相続は、その子（甥・姪）までに限られる。",1,"子の代襲は再代襲がありますが、兄弟姉妹の代襲は甥・姪までです。"],
+["民法（相続）","相続放棄は、原則として自己のために相続の開始があったことを知った時から3か月以内に、家庭裁判所に申述して行う。",1,"熟慮期間は3か月で、家庭裁判所への申述が必要です。"],
+["民法（相続）","限定承認は、共同相続人のうち一人が単独で行うことができる。",0,"限定承認は共同相続人全員で行う必要があります。相続放棄は各自単独で可能です。"],
+["民法（相続）","相続人が相続財産の全部または一部を処分したときは、単純承認をしたものとみなされる。",1,"法定単純承認（民法921条）。"],
+["民法（相続）","遺産分割協議は、相続人の過半数が同意すれば成立する。",0,"遺産分割協議は相続人全員の合意が必要で、一人でも欠けると無効です。"],
+["民法（相続）","特別寄与料を請求できるのは、被相続人に対して無償で療養看護等の労務を提供した相続人以外の親族である。",1,"相続人は寄与分、相続人以外の親族は特別寄与料で評価されます。"],
+["民法（相続）","遺産分割前でも、各相続人は預貯金の一定額を単独で払い戻すことができ、その上限は1金融機関あたり150万円である。",1,"相続開始時の預金額×1/3×法定相続分、かつ1金融機関150万円が上限です。"],
+["民法（相続）","配偶者居住権は、遺産分割や遺贈によって配偶者に取得させることができる。",1,"2020年4月施行。被相続人所有の建物に相続開始時に居住していたことが要件です。"],
+["民法（相続）","相続登記は2024年4月1日から義務化され、相続により所有権を取得したことを知った日から3年以内に申請しなければならない。",1,"正当な理由なく怠ると10万円以下の過料の対象となります。"],
+["民法（相続）","相続開始から10年を経過した後の遺産分割では、原則として特別受益や寄与分を考慮せず、法定相続分等により分割する。",1,"2023年4月施行の改正（民法904条の3）。"],
+["遺言・遺留分","遺言は、15歳に達すれば単独で作成することができる。",1,"遺言能力は15歳以上で、法定代理人の同意は不要です。"],
+["遺言・遺留分","自筆証書遺言は、添付する財産目録も含めてすべて自書しなければならない。",0,"2019年改正で、財産目録はパソコン作成や通帳コピーも可能になりました（各頁に署名押印が必要）。"],
+["遺言・遺留分","法務局の保管制度を利用した自筆証書遺言は、家庭裁判所の検認が不要である。",1,"自筆証書遺言書保管制度（2020年7月開始）。"],
+["遺言・遺留分","公正証書遺言の作成には、証人1人の立会いがあれば足りる。",0,"証人2人以上の立会いが必要です。"],
+["遺言・遺留分","公正証書遺言は、家庭裁判所の検認を受ける必要がある。",0,"公正証書遺言は検認不要です。"],
+["遺言・遺留分","内容が抵触する複数の遺言がある場合、抵触する部分については前の遺言が優先する。",0,"抵触部分は後の遺言で前の遺言を撤回したものとみなされます。"],
+["遺言・遺留分","兄弟姉妹には遺留分がない。",1,"遺留分権利者は配偶者・子（代襲者含む）・直系尊属です。"],
+["遺言・遺留分","相続人が直系尊属のみの場合、遺留分全体の割合は相続財産の3分の1である。",1,"それ以外の場合は2分の1です。"],
+["遺言・遺留分","遺留分侵害額請求は、遺贈・贈与された財産そのものの返還を求める権利である。",0,"2019年改正により、侵害額に相当する金銭の支払いを請求する権利になりました。"],
+["遺言・遺留分","遺留分侵害額請求権は、相続の開始および侵害する贈与・遺贈を知った時から1年で時効により消滅する。",1,"相続開始から10年経過した場合も消滅します。"],
+["遺言・遺留分","婚姻期間20年以上の夫婦間で居住用不動産を遺贈・贈与した場合、持戻し免除の意思表示があったものと推定される。",1,"2019年施行の改正（民法903条4項）。"],
+["相続税","相続税の基礎控除額は「3,000万円＋600万円×法定相続人の数」である。",1,"例：法定相続人3人なら4,800万円。"],
+["相続税","相続放棄をした者がいる場合でも、基礎控除額の計算上の法定相続人の数には、放棄がなかったものとして含める。",1,"放棄の有無で控除額が変わらないようにするためです。"],
+["相続税","被相続人に実子がいる場合、法定相続人の数に含めることができる普通養子は2人までである。",0,"実子がいる場合は1人、いない場合は2人までです。特別養子は実子扱いです。"],
+["相続税","死亡保険金の非課税限度額は「500万円×法定相続人の数」である。",1,"相続人が受け取った保険金に適用されます。死亡退職金も同額です。"],
+["相続税","相続を放棄した者が受け取った死亡保険金にも、生命保険金の非課税規定が適用される。",0,"放棄者は相続人ではないため、非課税規定は適用されません（みなし相続財産として課税）。"],
+["相続税","墓地や仏壇は、相続税の非課税財産である。",1,"ただし投資対象や商品として所有するものは除かれます。"],
+["相続税","葬式費用は債務控除の対象となるが、香典返しの費用は対象とならない。",1,"香典返し・法要費用・墓石購入費などは対象外です。"],
+["相続税","被相続人の孫が養子となっている場合（代襲相続人である場合を除く）、その孫は相続税額の2割加算の対象となる。",1,"2割加算の対象外は、配偶者と一親等の血族（代襲相続人の孫を含む）です。"],
+["相続税","配偶者の税額軽減により、配偶者の取得財産が1億6,000万円または法定相続分相当額のいずれか多い金額までは相続税がかからない。",1,"申告期限までに分割されていることが原則必要です。"],
+["相続税","配偶者の税額軽減を適用した結果、納付税額がゼロになる場合は、相続税の申告書を提出する必要はない。",0,"特例の適用には申告書の提出が必要です。"],
+["相続税","相続税の申告期限は、相続の開始があったことを知った日の翌日から10か月以内である。",1,"申告先は被相続人の住所地の所轄税務署です。"],
+["相続税","未成年者控除の額は「（18歳－相続開始時の年齢）×10万円」である。",1,"2022年4月から18歳基準です。"],
+["相続税","一般障害者の障害者控除の額は「（85歳－相続開始時の年齢）×10万円」である。",1,"特別障害者は1年につき20万円です。"],
+["相続税","2024年1月1日以後の暦年贈与について、相続財産に加算される生前贈与の期間は段階的に7年に延長される。",1,"延長された4年間の贈与は合計100万円まで加算されません。"],
+["相続税","相続税の延納は、納付すべき相続税額が10万円を超え、金銭で一時に納付することが困難な場合に認められる。",1,"延納でも困難な場合は物納が検討されます。"],
+["贈与税","暦年課税の贈与税の基礎控除額は、受贈者1人につき年110万円である。",1,"受贈者ごとに計算します。"],
+["贈与税","贈与税の申告期間は、贈与を受けた年の翌年2月1日から3月15日までである。",1,""],
+["贈与税","婚姻期間20年以上の配偶者から居住用不動産の贈与を受けた場合、基礎控除とは別に最高2,000万円を控除できる。",1,"贈与税の配偶者控除。居住用不動産の購入資金の贈与も対象です。"],
+["贈与税","相続時精算課税の特別控除額は、累計3,000万円である。",0,"累計2,500万円です。2024年からは別途年110万円の基礎控除があります。"],
+["贈与税","相続時精算課税の受贈者は、贈与の年の1月1日時点で18歳以上の、贈与者の直系卑属である推定相続人または孫である。",1,"贈与者は60歳以上の父母・祖父母です。"],
+["贈与税","相続時精算課税で贈与を受けた財産は、相続時に相続時の時価で相続財産に加算される。",0,"贈与時の価額で加算されます（年110万円の基礎控除部分を除く）。"],
+["贈与税","死因贈与により取得した財産には、贈与税が課される。",0,"死因贈与は遺贈と同様に相続税の対象です。"],
+["贈与税","贈与税の特例税率は、直系尊属から贈与の年の1月1日時点で18歳以上の者への贈与に適用される。",1,"それ以外は一般税率です。"],
+["財産評価・特例","小規模宅地等の特例で、特定居住用宅地等は330㎡まで80％減額される。",1,""],
+["財産評価・特例","小規模宅地等の特例で、貸付事業用宅地等は400㎡まで80％減額される。",0,"貸付事業用宅地等は200㎡まで50％減額です。400㎡・80％は特定事業用宅地等です。"],
+["財産評価・特例","特定居住用宅地等と特定事業用宅地等は、併用して最大730㎡まで特例を適用できる。",1,"330㎡＋400㎡。貸付事業用を含む場合は面積調整が必要です。"],
+["財産評価・特例","上場株式は、相続開始日の終値、その月・前月・前々月の終値の月平均額のうち、最も低い価額で評価する。",1,"4つの価額から最も低いものを選べます。"],
+["財産評価・特例","申告期限までに遺産分割が成立しなくても、「申告期限後3年以内の分割見込書」を提出しておけば、その期間内に分割された場合に小規模宅地等の特例を適用できる。",1,"配偶者の税額軽減も同様です。"],
+["生命保険と税","契約者・被保険者が夫、受取人が妻である死亡保険金は、相続税の課税対象となる。",1,"みなし相続財産として非課税枠の対象になります。"],
+["生命保険と税","契約者と受取人が夫、被保険者が妻である死亡保険金は、夫の一時所得として所得税・住民税の対象となる。",1,"契約者＝受取人の場合は所得税です。"],
+["生命保険と税","契約者が夫、被保険者が妻、受取人が子である死亡保険金は、相続税の課税対象となる。",0,"契約者・被保険者・受取人がすべて異なる場合は贈与税の対象です。"]
+];
+const K='szq1',$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={res:{},custom:[]};
+try{const v=JSON.parse(localStorage.getItem(K));if(v)st={res:v.res||{},custom:v.custom||[]}}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
+const all=()=>Q0.map((q,i)=>({id:'b'+i,cat:q[0],q:q[1],a:q[2],e:q[3]})).concat(st.custom.map((q,i)=>({id:'c'+q.k,cat:q.cat,q:q.q,a:q.a,e:q.e})));
+let cat='すべて',shuf=true,deck=[],pos=0,right=0,answered=false;
+const cats=()=>['すべて',...new Set(all().map(q=>q.cat))];
+function chips(){$('chips').innerHTML=cats().map(c=>`<button class="chip" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
+function build(){
+  const m=$('mode').value;
+  deck=all().filter(q=>(cat==='すべて'||q.cat===cat)&&(m==='all'||(m==='new'&&!st.res[q.id])||(m==='weak'&&st.res[q.id]&&!st.res[q.id].last)));
+  if(shuf)for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+  pos=0;right=0;render();
+}
+function render(){
+  $('prog').style.width=deck.length?(pos/deck.length*100)+'%':'0';
+  $('count').textContent=deck.length?`${Math.min(pos+1,deck.length)} / ${deck.length}問`:'';
+  $('score').textContent=pos?`正解 ${right}問`:'';
+  if(!deck.length){$('stage').innerHTML='<div class="card done"><p>この条件に該当する問題はありません。</p></div>';return}
+  if(pos>=deck.length){
+    const p=Math.round(right/deck.length*100);
+    $('stage').innerHTML=`<div class="card done"><div class="big">${p}%</div><p>${deck.length}問中 ${right}問正解</p><button class="next show" id="again">もう一度解く</button></div>`;
+    $('again').onclick=build;stats();return}
+  const q=deck[pos];answered=false;
+  $('stage').innerHTML=`<div class="card"><span class="cat">${esc(q.cat)}</span><div class="stamp" id="stamp"></div><p class="q">${esc(q.q)}</p><div class="exp" id="exp"></div></div>
+  <div class="oxs"><button class="ox o" data-a="1" aria-label="正しい">〇</button><button class="ox x" data-a="0" aria-label="誤り">×</button></div>
+  <button class="next" id="next">次の問題へ</button>`;
+}
+function answer(a){
+  if(answered||pos>=deck.length)return;answered=true;
+  const q=deck[pos],ok=a===q.a;if(ok)right++;
+  const r=st.res[q.id]||{n:0,c:0};r.n++;if(ok)r.c++;r.last=ok;st.res[q.id]=r;save();
+  const s=$('stamp');s.textContent=ok?'〇':'×';s.className='stamp on '+(ok?'ok':'ng');
+  const e=$('exp');e.className='exp show '+(ok?'ok':'ng');
+  e.innerHTML=`<b>${ok?'正解':'不正解'}　答え：${q.a?'〇（正しい）':'×（誤り）'}</b>${esc(q.e||'')}`;
+  document.querySelectorAll('.ox').forEach(b=>b.disabled=true);
+  $('next').classList.add('show');$('next').focus({preventScroll:true});
+  $('score').textContent=`正解 ${right}問`;stats();
+}
+function stats(){
+  const rows=cats().slice(1).map(c=>{const qs=all().filter(q=>q.cat===c);let n=0,k=0,d=0;qs.forEach(q=>{const r=st.res[q.id];if(r){d++;n++;if(r.last)k++}});const p=n?Math.round(k/n*100):0;
+    return `<tr><td>${esc(c)}<br><span class="note">${d}/${qs.length}問 解答済</span></td><td class="n">${n?p+'%':'—'}</td><td><div class="mini"><i style="width:${p}%"></i></div></td></tr>`});
+  $('stats').innerHTML=rows.join('');
+}
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.c!==undefined){cat=t.dataset.c;chips();build()}
+  else if(t.dataset.a!==undefined)answer(+t.dataset.a);
+  else if(t.id==='next'){pos++;render()}
+});
+document.addEventListener('keydown',ev=>{
+  if(ev.target.tagName==='TEXTAREA')return;
+  if(ev.key==='o'||ev.key==='1')answer(1);else if(ev.key==='x'||ev.key==='2')answer(0);
+  else if(ev.key==='Enter'&&answered){ev.preventDefault();pos++;render()}
+});
+$('mode').onchange=build;$('restart').onclick=build;
+$('shuffle').onclick=()=>{shuf=!shuf;$('shuffle').textContent='シャッフル：'+(shuf?'オン':'オフ');$('shuffle').setAttribute('aria-pressed',shuf);build()};
+let armed=false;
+$('resetStats').onclick=()=>{if(!armed){armed=true;$('resetStats').textContent='もう一度押すとリセット';setTimeout(()=>{armed=false;$('resetStats').textContent='成績をリセット'},3000);return}
+  st.res={};save();armed=false;$('resetStats').textContent='成績をリセット';stats();build()};
+$('addQ').onclick=()=>{
+  let n=0,bad=0;
+  $('imp').value.split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{
+    const p=l.split(/[|｜]/).map(s=>s.trim());const a=p[1]||'';
+    const v=/^(〇|○|o|O|◯|正|true|1)$/.test(a)?1:/^(×|x|X|✕|誤|false|0)$/.test(a)?0:null;
+    if(!p[0]||v===null){bad++;return}
+    st.custom.push({k:Date.now().toString(36)+n,q:p[0],a:v,e:p[2]||'',cat:p[3]||'追加問題'});n++});
+  save();$('impMsg').textContent=`${n}問追加しました`+(bad?`（${bad}行は形式不正のためスキップ）`:'');
+  if(n){$('imp').value='';chips();stats();build()}
+};
+$('clearQ').onclick=()=>{st.custom=[];save();$('impMsg').textContent='追加分を削除しました';if(!cats().includes(cat))cat='すべて';chips();stats();build()};
+chips();stats();build();
+}
+</script>
+</body>
+</html>
