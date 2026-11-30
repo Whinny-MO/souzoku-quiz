@@ -46,6 +46,14 @@ select{font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(-
 .ox{min-height:72px;border-radius:16px;border:2px solid;font-size:34px;font-weight:900;cursor:pointer;background:var(--card)}
 .ox.o{color:var(--ai);border-color:var(--ai)}.ox.x{color:var(--shu);border-color:var(--shu)}
 .ox:disabled{opacity:.35;cursor:default}
+.q{white-space:pre-line}
+.chs{display:grid;gap:10px;margin-top:16px}
+.chb{display:flex;gap:12px;align-items:flex-start;text-align:left;min-height:56px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;line-height:1.55;cursor:pointer}
+.chb span{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--aiBg);color:var(--ai);font-weight:700;font-size:14px}
+.chb:focus-visible{outline:3px solid var(--ai);outline-offset:2px}
+.chb:disabled{cursor:default;opacity:.55}
+.chb.right{border-color:var(--ai);opacity:1;background:var(--aiBg)}
+.chb.wrong{border-color:var(--shu);opacity:1;background:var(--shuBg)}
 .next{width:100%;margin-top:12px;min-height:56px;border-radius:14px;border:0;background:var(--ai);color:var(--bg);font-size:17px;font-weight:700;cursor:pointer;display:none}
 .next.show{display:block}
 .done{text-align:center;padding:30px 0}
@@ -67,7 +75,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 <body>
 <div class="wrap">
 <h1>相続診断士 一問一答</h1>
-<p class="lead">〇×形式のオリジナル問題（2026年11月時点の法令に基づき作成）。正誤は公式テキスト・法令で最終確認してください。</p>
+<p class="lead">〇×・3択・穴埋め・計算のオリジナル問題（2026年11月時点の法令に基づき作成）。正誤は公式テキスト・法令で最終確認してください。</p>
 
 <div class="chips" id="chips"></div>
 <div class="row">
@@ -75,6 +83,11 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhe
 <option value="all">全問</option>
 <option value="new">未回答のみ</option>
 <option value="weak">苦手（直近不正解）のみ</option>
+</select>
+<select id="fmt" aria-label="出題形式">
+<option value="all">すべての形式</option>
+<option value="ox">〇×のみ</option>
+<option value="mc">3択・穴埋め・計算のみ</option>
 </select>
 <button class="btn" id="shuffle" aria-pressed="true">シャッフル：オン</button>
 <button class="btn" id="restart">最初から</button>
@@ -168,18 +181,53 @@ const Q0=[
 ["生命保険と税","契約者と受取人が夫、被保険者が妻である死亡保険金は、夫の一時所得として所得税・住民税の対象となる。",1,"契約者＝受取人の場合は所得税です。"],
 ["生命保険と税","契約者が夫、被保険者が妻、受取人が子である死亡保険金は、相続税の課税対象となる。",0,"契約者・被保険者・受取人がすべて異なる場合は贈与税の対象です。"]
 ];
+const M0=[
+["法定相続分（計算）","【親族関係】\n・被相続人A\n・配偶者B（存命）\n・長男C、長女D（ともに存命）\n\n法定相続人とその法定相続分の組み合わせとして正しいものはどれか。",["B 1/2・C 1/4・D 1/4","B 1/3・C 1/3・D 1/3","B 2/3・C 1/6・D 1/6"],0,"配偶者と子が相続人の場合、配偶者1/2、子は残り1/2を人数で等分します。"],
+["法定相続分（計算）","【親族関係】\n・被相続人A\n・配偶者B（存命）\n・長男C（Aより先に死亡）、Cの子E・F（存命）\n・二男D（存命）\n\n法定相続人とその法定相続分の組み合わせとして正しいものはどれか。",["B 1/2・D 1/2","B 1/2・D 1/4・E 1/8・F 1/8","B 1/2・D 1/6・E 1/6・F 1/6"],1,"Cの相続分1/4を代襲相続人E・Fが等分し、各1/8となります。"],
+["法定相続分（計算）","【親族関係】\n・被相続人A\n・配偶者B（存命）\n・子はいない\n・Aの父F、母M（ともに存命）\n\n法定相続人とその法定相続分の組み合わせとして正しいものはどれか。",["B 3/4・F 1/8・M 1/8","B 1/2・F 1/4・M 1/4","B 2/3・F 1/6・M 1/6"],2,"配偶者と直系尊属の場合、配偶者2/3、直系尊属は残り1/3を等分します。"],
+["法定相続分（計算）","【親族関係】\n・被相続人A\n・配偶者B（存命）\n・子はいない。Aの父母・祖父母はすでに死亡\n・Aの兄C、妹D（ともに存命）\n\n法定相続人とその法定相続分の組み合わせとして正しいものはどれか。",["B 3/4・C 1/8・D 1/8","B 2/3・C 1/6・D 1/6","B 1/2・C 1/4・D 1/4"],0,"配偶者と兄弟姉妹の場合、配偶者3/4、兄弟姉妹は残り1/4を等分します。"],
+["法定相続分（計算）","【親族関係】\n・被相続人A\n・配偶者B（存命）\n・子はいない。Aの父母・祖父母はすでに死亡\n・Aの兄C（父母が同じ）、弟D（父のみが同じ）\n\n法定相続人とその法定相続分の組み合わせとして正しいものはどれか。",["B 3/4・C 1/8・D 1/8","B 3/4・C 1/6・D 1/12","B 2/3・C 2/9・D 1/9"],1,"半血兄弟姉妹は全血の1/2。残り1/4をC:D＝2:1で分け、C 1/6、D 1/12です。"],
+["法定相続分（計算）","【親族関係】\n・被相続人A\n・配偶者B（存命）\n・長男C（相続を放棄）、Cの子E（存命）\n・二男D（存命）\n\n法定相続人とその法定相続分の組み合わせとして正しいものはどれか。",["B 1/2・D 1/4・E 1/4","B 1/2・D 1/2","B 1/3・D 1/3・E 1/3"],1,"相続放棄者は初めから相続人でなかったものとみなされ、放棄は代襲原因になりません。"],
+["法定相続分（計算）","【親族関係】\n・被相続人A（配偶者はすでに死亡）\n・長男C（存命）\n・二男D（相続欠格に該当）、Dの子G（存命）\n\n法定相続人とその法定相続分の組み合わせとして正しいものはどれか。",["C 1/1","C 1/2・G 1/2","C 2/3・G 1/3"],1,"相続欠格は代襲原因となるため、GがDの相続分1/2を代襲相続します。"],
+["法定相続分（計算）","【親族関係】\n・被相続人A\n・配偶者B（存命）\n・Bとの子C、前妻との子D、認知した非嫡出子E（いずれも存命）\n\n法定相続人とその法定相続分の組み合わせとして正しいものはどれか。",["B 1/2・C 1/6・D 1/6・E 1/6","B 1/2・C 1/5・D 1/5・E 1/10","B 1/2・C 1/4・D 1/4"],0,"前妻との子も非嫡出子も子として同順位・同等の相続分です。"],
+["法定相続分（計算）","【親族関係】\n・被相続人A\n・配偶者B（存命）\n・長男C、長女D（ともに相続を放棄）\n・Aの母M（存命）、Aの姉S（存命）\n\n法定相続人とその法定相続分の組み合わせとして正しいものはどれか。",["B 1/1","B 2/3・M 1/3","B 3/4・S 1/4"],1,"子全員が放棄すると第2順位の直系尊属が相続人となり、配偶者2/3・母1/3です。"],
+["基礎控除（計算）","【親族関係】\n・被相続人A\n・配偶者B\n・長男C、長女D\n\n相続税の遺産に係る基礎控除額として正しいものはどれか。",["4,200万円","4,800万円","5,400万円"],1,"3,000万円＋600万円×3人＝4,800万円。"],
+["基礎控除（計算）","【親族関係】\n・被相続人A\n・配偶者B\n・実子C\n・普通養子D、普通養子E\n\n相続税の遺産に係る基礎控除額として正しいものはどれか。",["4,800万円","5,400万円","6,000万円"],0,"実子がいるため普通養子は1人まで。法定相続人の数は3人で、4,800万円です。"],
+["基礎控除（計算）","【親族関係】\n・被相続人A（配偶者・実子はいない）\n・普通養子C、D、E\n\n相続税の遺産に係る基礎控除額として正しいものはどれか。",["3,600万円","4,200万円","4,800万円"],1,"実子がいないため普通養子は2人まで。3,000万円＋600万円×2人＝4,200万円。"],
+["基礎控除（計算）","【親族関係】\n・被相続人A\n・配偶者B\n・長男C（相続を放棄）\n・長女D\n\n相続税の遺産に係る基礎控除額として正しいものはどれか。",["3,600万円","4,200万円","4,800万円"],2,"相続放棄がなかったものとして数えるため3人、4,800万円です。"],
+["基礎控除（計算）","【親族関係】\n・被相続人A\n・配偶者B\n・長男C（Aより先に死亡）、Cの子E・F\n・二男D\n\n相続税の遺産に係る基礎控除額として正しいものはどれか。",["4,800万円","5,400万円","6,000万円"],1,"法定相続人はB・D・E・Fの4人。3,000万円＋600万円×4人＝5,400万円。"],
+["基礎控除（計算）","【親族関係】\n・被相続人A\n・配偶者B\n・実子C\n・特別養子D\n・普通養子E、普通養子F\n\n相続税の遺産に係る基礎控除額として正しいものはどれか。",["4,800万円","5,400万円","6,000万円"],1,"特別養子は実子として扱い、普通養子は1人まで。B・C・D・Eの4人で5,400万円です。"],
+["小規模宅地（計算）","特定居住用宅地等の要件を満たす宅地（面積400㎡、自用地としての評価額8,000万円）を配偶者が相続した。小規模宅地等の特例を最大限適用した後の評価額はいくらか。",["1,600万円","2,720万円","3,200万円"],1,"減額＝8,000万円×330/400×80％＝5,280万円。8,000万円−5,280万円＝2,720万円。"],
+["小規模宅地（計算）","特定居住用宅地等の要件を満たす宅地（面積300㎡、評価額6,000万円）について、小規模宅地等の特例を適用した後の評価額はいくらか。",["1,200万円","3,000万円","4,800万円"],0,"330㎡以内のため全体が対象。6,000万円×80％＝4,800万円減額、残り1,200万円。"],
+["小規模宅地（計算）","貸付事業用宅地等の要件を満たす宅地（面積300㎡、評価額6,000万円）について、小規模宅地等の特例を最大限適用した後の評価額はいくらか。",["1,200万円","3,000万円","4,000万円"],2,"限度200㎡・減額50％。6,000万円×200/300×50％＝2,000万円減額、残り4,000万円。"],
+["小規模宅地（計算）","特定事業用宅地等の要件を満たす宅地（面積500㎡、評価額1億円）について、小規模宅地等の特例を最大限適用した後の評価額はいくらか。",["2,000万円","3,600万円","6,400万円"],1,"限度400㎡・減額80％。1億円×400/500×80％＝6,400万円減額、残り3,600万円。"],
+["相続税（計算）","課税価格の合計額が1億円、法定相続人が配偶者と子2人の場合、相続税の総額はいくらか。\n\n【速算表（抜粋）】\n1,000万円以下：10％\n3,000万円以下：15％－50万円\n5,000万円以下：20％－200万円",["495万円","630万円","770万円"],1,"課税遺産総額5,200万円。配偶者2,600万円→340万円、子1,300万円→各145万円。合計630万円。"],
+["相続税（計算）","課税価格の合計額が2億円、法定相続人が配偶者と子2人の場合、相続税の総額はいくらか。\n\n【速算表（抜粋）】\n3,000万円以下：15％－50万円\n5,000万円以下：20％－200万円\n1億円以下：30％－700万円",["2,700万円","3,340万円","1,580万円"],0,"課税遺産総額1億5,200万円。配偶者7,600万円→1,580万円、子3,800万円→各560万円。合計2,700万円。"],
+["相続税・贈与税（3択）","贈与税に関する次の記述のうち、正しいものはどれか。",["暦年課税の基礎控除額は、受贈者1人につき年120万円である。","相続時精算課税の特別控除額は、累計2,500万円である。","死因贈与により取得した財産には、贈与税が課される。"],1,"暦年課税の基礎控除は110万円、死因贈与は相続税の対象です。"],
+["相続税・贈与税（3択）","相続税に関する次の記述のうち、正しいものはどれか。",["相続税の申告期限は、相続の開始があったことを知った日の翌日から6か月以内である。","墓地や仏壇は、相続税の課税対象となる。","死亡保険金の非課税限度額は、500万円×法定相続人の数である。"],2,"申告期限は10か月以内、墓地・仏壇は非課税財産です。"],
+["相続税・贈与税（3択）","相続税額の2割加算に関する次の記述のうち、正しいものはどれか。",["被相続人の兄弟姉妹は、2割加算の対象とならない。","代襲相続人である孫は、2割加算の対象となる。","被相続人の配偶者は、2割加算の対象とならない。"],2,"兄弟姉妹は対象、代襲相続人の孫は一親等の血族と同様に対象外です。"],
+["相続税・贈与税（3択）","財産評価・特例に関する次の記述のうち、正しいものはどれか。",["上場株式は、相続開始日の終値のみで評価する。","特定居住用宅地等の限度面積は330㎡である。","貸付事業用宅地等の減額割合は80％である。"],1,"上場株式は4つの価額のうち最も低いもの、貸付事業用は50％減額です。"],
+["相続法（3択）","遺言に関する次の記述のうち、正しいものはどれか。",["公正証書遺言は、家庭裁判所の検認を受けなければならない。","自筆証書遺言に添付する財産目録は、パソコンで作成することができる。","遺言は、18歳以上でなければ作成することができない。"],1,"公正証書遺言は検認不要、遺言能力は15歳以上です。"],
+["穴埋め","相続税の遺産に係る基礎控除額は「（　）＋600万円×法定相続人の数」で計算する。",["3,000万円","3,600万円","5,000万円"],0,"5,000万円＋1,000万円×人数は2014年までの旧制度です。"],
+["穴埋め","相続の放棄は、自己のために相続の開始があったことを知った時から（　）以内に、家庭裁判所に申述しなければならない。",["3か月","4か月","10か月"],0,"4か月は準確定申告、10か月は相続税の申告期限です。"],
+["穴埋め","被相続人の所得税の準確定申告は、相続の開始があったことを知った日の翌日から（　）以内に行う。",["3か月","4か月","10か月"],1,""],
+["穴埋め","配偶者の税額軽減により、配偶者の課税価格が（　）または配偶者の法定相続分相当額のいずれか多い金額までは、相続税がかからない。",["1億円","1億6,000万円","2億円"],1,""],
+["穴埋め","課税遺産総額を各法定相続人が法定相続分どおりに取得したものとして税率を適用し、その合計額を（　）という。",["課税価格の合計額","相続税の総額","各人の納付税額"],1,"相続税の総額を実際の取得割合で按分し、各人の算出税額を求めます。"],
+["穴埋め","2024年1月1日以後の贈与について、相続開始前3年超7年以内に受けた贈与は、合計（　）を控除した残額が相続財産に加算される。",["100万円","110万円","500万円"],0,""]
+];
 const K='szq1',$=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let st={res:{},custom:[]};
 try{const v=JSON.parse(localStorage.getItem(K));if(v)st={res:v.res||{},custom:v.custom||[]}}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}};
-const all=()=>Q0.map((q,i)=>({id:'b'+i,cat:q[0],q:q[1],a:q[2],e:q[3]})).concat(st.custom.map((q,i)=>({id:'c'+q.k,cat:q.cat,q:q.q,a:q.a,e:q.e})));
+const all=()=>Q0.map((q,i)=>({id:'b'+i,cat:q[0],q:q[1],a:q[2],e:q[3]})).concat(M0.map((q,i)=>({id:'m'+i,cat:q[0],q:q[1],ch:q[2],a:q[3],e:q[4]})),st.custom.map((q,i)=>({id:'c'+q.k,cat:q.cat,q:q.q,a:q.a,e:q.e})));
 let cat='すべて',shuf=true,deck=[],pos=0,right=0,answered=false;
 const cats=()=>['すべて',...new Set(all().map(q=>q.cat))];
 function chips(){$('chips').innerHTML=cats().map(c=>`<button class="chip" aria-pressed="${c===cat}" data-c="${esc(c)}">${esc(c)}</button>`).join('')}
 function build(){
   const m=$('mode').value;
-  deck=all().filter(q=>(cat==='すべて'||q.cat===cat)&&(m==='all'||(m==='new'&&!st.res[q.id])||(m==='weak'&&st.res[q.id]&&!st.res[q.id].last)));
+  const f=$('fmt').value;
+  deck=all().filter(q=>(cat==='すべて'||q.cat===cat)&&(f==='all'||(f==='ox')===!q.ch)&&(m==='all'||(m==='new'&&!st.res[q.id])||(m==='weak'&&st.res[q.id]&&!st.res[q.id].last)));
   if(shuf)for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
   pos=0;right=0;render();
 }
@@ -194,7 +242,7 @@ function render(){
     $('again').onclick=build;stats();return}
   const q=deck[pos];answered=false;
   $('stage').innerHTML=`<div class="card"><span class="cat">${esc(q.cat)}</span><div class="stamp" id="stamp"></div><p class="q">${esc(q.q)}</p><div class="exp" id="exp"></div></div>
-  <div class="oxs"><button class="ox o" data-a="1" aria-label="正しい">〇</button><button class="ox x" data-a="0" aria-label="誤り">×</button></div>
+  ${q.ch?`<div class="chs">${q.ch.map((c,i)=>`<button class="chb" data-a="${i}"><span>${i+1}</span>${esc(c)}</button>`).join('')}</div>`:`<div class="oxs"><button class="ox o" data-a="1" aria-label="正しい">〇</button><button class="ox x" data-a="0" aria-label="誤り">×</button></div>`}
   <button class="next" id="next">次の問題へ</button>`;
 }
 function answer(a){
@@ -203,8 +251,9 @@ function answer(a){
   const r=st.res[q.id]||{n:0,c:0};r.n++;if(ok)r.c++;r.last=ok;st.res[q.id]=r;save();
   const s=$('stamp');s.textContent=ok?'〇':'×';s.className='stamp on '+(ok?'ok':'ng');
   const e=$('exp');e.className='exp show '+(ok?'ok':'ng');
-  e.innerHTML=`<b>${ok?'正解':'不正解'}　答え：${q.a?'〇（正しい）':'×（誤り）'}</b>${esc(q.e||'')}`;
-  document.querySelectorAll('.ox').forEach(b=>b.disabled=true);
+  const ans=q.ch?`${q.a+1}（${q.ch[q.a]}）`:(q.a?'〇（正しい）':'×（誤り）');
+  e.innerHTML=`<b>${ok?'正解':'不正解'}　答え：${esc(ans)}</b>${esc(q.e||'')}`;
+  document.querySelectorAll('.ox,.chb').forEach(b=>{b.disabled=true;if(q.ch){const i=+b.dataset.a;if(i===q.a)b.classList.add('right');else if(i===a)b.classList.add('wrong')}});
   $('next').classList.add('show');$('next').focus({preventScroll:true});
   $('score').textContent=`正解 ${right}問`;stats();
 }
@@ -221,10 +270,12 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('keydown',ev=>{
   if(ev.target.tagName==='TEXTAREA')return;
-  if(ev.key==='o'||ev.key==='1')answer(1);else if(ev.key==='x'||ev.key==='2')answer(0);
+  const cq=deck[pos];
+  if(cq&&cq.ch&&/^[1-9]$/.test(ev.key)){if(+ev.key<=cq.ch.length)answer(+ev.key-1)}
+  else if(cq&&!cq.ch&&(ev.key==='o'||ev.key==='1'))answer(1);else if(cq&&!cq.ch&&(ev.key==='x'||ev.key==='2'))answer(0);
   else if(ev.key==='Enter'&&answered){ev.preventDefault();pos++;render()}
 });
-$('mode').onchange=build;$('restart').onclick=build;
+$('mode').onchange=build;$('fmt').onchange=build;$('restart').onclick=build;
 $('shuffle').onclick=()=>{shuf=!shuf;$('shuffle').textContent='シャッフル：'+(shuf?'オン':'オフ');$('shuffle').setAttribute('aria-pressed',shuf);build()};
 let armed=false;
 $('resetStats').onclick=()=>{if(!armed){armed=true;$('resetStats').textContent='もう一度押すとリセット';setTimeout(()=>{armed=false;$('resetStats').textContent='成績をリセット'},3000);return}
