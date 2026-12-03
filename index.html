@@ -322,6 +322,7 @@ function answer(a){
   document.querySelectorAll('.ox,.chb').forEach(b=>{b.disabled=true;if(q.ch){const i=+b.dataset.a;if(i===q.a)b.classList.add('right');else if(i===a)b.classList.add('wrong')}});
   $('next').classList.add('show');$('next').focus({preventScroll:true});
   $('score').textContent=`正解 ${right}問`;stats();
+  const cd=document.querySelector('#stage .card');if(cd&&cd.scrollIntoView)cd.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function stats(){
   const rows=cats().slice(1).map(c=>{const qs=all().filter(q=>q.cat===c);let n=0,k=0,d=0;qs.forEach(q=>{const r=st.res[q.id];if(r){d++;n++;if(r.last)k++}});const p=n?Math.round(k/n*100):0;
